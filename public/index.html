@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arena 24x7 — Private Turf Booking System</title>
+  <style>
+    :root {
+      --bg: #0b1117;
+      --surface: #131c26;
+      --surface-2: #192533;
+      --border: #263547;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #10b981;
+      --primary-hover: #059669;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: var(--primary);
+      color: #042f2e;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: #475569; background: #213042; }
+    button.primary { background: var(--primary); color: #03261c; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.28); }
+    button.amber { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    button.active-tab { border-color: var(--primary); color: var(--primary); background: rgba(16, 185, 129, 0.1); }
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Auth Box */
+    .auth-wrap { max-width: 440px; margin: 48px auto; }
+    .auth-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .auth-tabs button { flex: 1; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .error-banner {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .success-banner {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    /* Slot Grid */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .slot-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+      position: relative;
+    }
+    .slot-card:hover { border-color: #475569; }
+    .slot-card.selected {
+      border-color: var(--primary);
+      background: rgba(16, 185, 129, 0.14);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .slot-card.booked, .slot-card.locked {
+      opacity: 0.55;
+      cursor: not-allowed;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+    .slot-card.pending {
+      opacity: 0.75;
+      cursor: not-allowed;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+    .slot-card.blocked {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #141820;
+    }
+    .slot-time { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .slot-rate { font-size: 13px; color: var(--primary); font-weight: 600; }
+    .slot-meta { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .tag-peak { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag-off { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+
+    /* Checkout Panel */
+    .checkout-bar {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .upi-modal {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .status-pill {
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .st-PENDING_UPI { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .st-RESERVED_ADVANCE { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .st-COMPLETED { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .st-CANCELLED, .st-NO_SHOW { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 6px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-badge">24x7 TURF</span>
+      <div>
+        <h1 id="hdrTurfName">Arena 24x7</h1>
+        <p id="hdrTagline">24-Hour Private Floodlit Turf & Matchmaking Hub</p>
+      </div>
+    </div>
+    <div class="nav-actions" id="navActions"></div>
+  </header>
+
+  <div class="container">
+    <div id="globalAlert"></div>
+
+    <!-- AUTH SECTION -->
+    <div id="authSection" class="auth-wrap card hidden">
+      <div class="auth-tabs">
+        <button id="tabLoginBtn" class="active-tab" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="tabRegBtn" onclick="switchAuthTab('register')">Player Sign Up</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" placeholder="admin@turfarena.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:6px;">Enter Arena Portal</button>
+        <p style="font-size:12px; color:var(--muted); margin-top:12px;">
+          Owner Demo: <strong>admin@turfarena.com</strong> / <strong>Admin@1234</strong><br/>
+          Player Invite Code: <strong>TURF-VIP-2026</strong>
+        </p>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regName" placeholder="Aswin" required />
+        </div>
+        <div class="form-group">
+          <label>Phone Number (WhatsApp / UPI)</label>
+          <input type="text" id="regPhone" placeholder="9876543210" required />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="regEmail" placeholder="player@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="Create password" required />
+        </div>
+        <div class="form-group">
+          <label>Private Club Invite Code</label>
+          <input type="text" id="regInvite" placeholder="TURF-VIP-2026" required />
+        </div>
+        <button type="submit" class="primary" style="width:100%; margin-top:6px;">Create Player Account</button>
+      </form>
+    </div>
+
+    <!-- PLAYER BOOKING VIEW -->
+    <div id="bookingView" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <label style="font-size:13px; color:var(--muted); font-weight:600;">Select Match Date:</label>
+            <input type="date" id="slotDateInput" style="width:auto;" onchange="loadSlots()" />
+            <button onclick="loadSlots()">Refresh</button>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--primary)"></i> Selected</span>
+            <span><i class="dot" style="background:#475569"></i> Available</span>
+            <span><i class="dot" style="background:var(--amber)"></i> Pending UPI</span>
+            <span><i class="dot" style="background:var(--red)"></i> Reserved / Blocked</span>
+          </div>
+        </div>
+
+        <div id="slotsGrid" class="slots-grid"></div>
+
+        <!-- Selection Summary -->
+        <div id="checkoutBar" class="checkout-bar hidden">
+          <div>
+            <div style="font-size:12px; color:var(--muted);">Selected Hours: <strong id="selHoursText" style="color:var(--text);"></strong></div>
+            <div style="font-size:15px; margin-top:4px;">
+              Total: <strong id="selTotalText">₹0</strong> &nbsp;|&nbsp;
+              Online Advance (<span id="selAdvPct">25</span>%): <strong style="color:var(--primary);" id="selAdvText">₹0</strong> &nbsp;|&nbsp;
+              Pay on Turf: <strong id="selBalText">₹0</strong>
+            </div>
+          </div>
+          <button class="primary" onclick="lockSelectedSlots()">Lock Slots & Pay Advance via UPI →</button>
+        </div>
+
+        <!-- Direct UPI QR Checkout -->
+        <div id="upiCheckoutBox" class="upi-modal hidden">
+          <div class="grid-2" style="align-items:center;">
+            <div style="text-align:center;">
+              <div class="qr-box">
+                <canvas id="upiQrCanvas" width="190" height="190"></canvas>
+              </div>
+              <div style="margin-top:10px; font-size:13px;">
+                UPI ID: <strong id="upiIdDisplay" style="color:var(--primary);"></strong>
+                <button style="padding:4px 8px; font-size:11px; margin-left:6px;" onclick="copyUpiId()">Copy</button>
+              </div>
+              <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+                Scan with FamApp, GPay, PhonePe, or Paytm to pay <strong id="upiAmtDisplay" style="color:var(--text);"></strong>
+              </div>
+            </div>
+            <div>
+              <span class="tag tag-peak" id="holdTimerBadge">5:00 Slot Lock Active</span>
+              <h3 style="margin:10px 0 6px;">Complete Advance Payment</h3>
+              <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">
+                Pay the advance amount via UPI QR and enter your 12-digit UPI Reference / UTR number below to confirm your reservation. Remaining balance is paid at the turf counter before kickoff.
+              </p>
+              <div class="form-group">
+                <label>UPI Transaction ID / UTR Number</label>
+                <input type="text" id="utrInput" placeholder="e.g. 634891029384" />
+              </div>
+              <div style="display:flex; gap:10px;">
+                <button class="primary" style="flex:1;" onclick="confirmUpiBooking()">Submit UTR & Confirm Slot</button>
+                <button onclick="cancelHoldUi()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PLAYER MY BOOKINGS VIEW -->
+    <div id="myBookingsView" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <h2>My Turf Reservations</h2>
+          <button onclick="loadMyBookings()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Date</th>
+                <th>Time Slots</th>
+                <th>Total</th>
+                <th>Advance Paid</th>
+                <th>On-Turf Balance</th>
+                <th>UTR</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="myBookingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN PANEL VIEW -->
+    <div id="adminView" class="hidden">
+      <div class="grid-4" style="margin-bottom:18px;">
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">Online UPI Advance</div>
+          <div class="kpi-val" style="color:var(--primary);" id="kpiOnline">₹0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">On-Ground Cash</div>
+          <div class="kpi-val" id="kpiCash">₹0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">On-Ground UPI</div>
+          <div class="kpi-val" id="kpiGroundUpi">₹0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">Pending On-Turf Dues</div>
+          <div class="kpi-val" style="color:var(--amber);" id="kpiPending">₹0</div>
+        </div>
+        <div class="card">
+          <div style="font-size:12px; color:var(--muted);">Net Collected Revenue</div>
+          <div class="kpi-val" style="color:var(--primary);" id="kpiNet">₹0</div>
+        </div>
+      </div>
+
+      <div class="nav-actions" style="margin-bottom:14px;">
+        <button id="admSubBookings" class="active-tab" onclick="switchAdminSub('bookings')">Bookings & Check-In</button>
+        <button id="admSubBlocks" onclick="switchAdminSub('blocks')">Block / Unblock Slots</button>
+        <button id="admSubSettings" onclick="switchAdminSub('settings')">Pricing & UPI Settings</button>
+        <button id="admSubLedger" onclick="switchAdminSub('ledger')">Payment Ledger & CSV</button>
+      </div>
+
+      <!-- ADMIN SUB: BOOKINGS & CHECKIN -->
+      <div id="adminBookingsBox" class="card">
+        <div class="toolbar">
+          <h3>Player Bookings & Ground Check-In</h3>
+          <div style="display:flex; gap:8px;">
+            <input type="date" id="adminFilterDate" style="width:auto;" onchange="loadAdminBookings()" />
+            <button onclick="document.getElementById('adminFilterDate').value=''; loadAdminBookings();">All Dates</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Player</th>
+                <th>Date & Hours</th>
+                <th>Advance (UTR)</th>
+                <th>Balance Due</th>
+                <th>Status</th>
+                <th>Owner Actions</th>
+              </tr>
+            </thead>
+            <tbody id="adminBookingsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ADMIN SUB: BLOCK SLOTS -->
+      <div id="adminBlocksBox" class="card hidden">
+        <h3>Block Turf Hours (Maintenance / Offline Tournament)</h3>
+        <div class="grid-2" style="margin-top:14px;">
+          <div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="blockDate" />
+            </div>
+            <div class="form-group">
+              <label>Hours (comma-separated 0-23, e.g., 14,15,16)</label>
+              <input type="text" id="blockHours" placeholder="14,15" />
+            </div>
+            <div class="form-group">
+              <label>Reason</label>
+              <input type="text" id="blockReason" value="Turf Maintenance / Private Booking" />
+            </div>
+            <button class="primary" onclick="createAdminBlock()">Block Selected Hours</button>
+          </div>
+          <div>
+            <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">
+              To unblock any hour, open the <strong>Book Turf</strong> tab on that date and click the blocked slot, or unblock directly here:
+            </p>
+            <div class="form-group">
+              <label>Unblock Date</label>
+              <input type="date" id="unblockDate" />
+            </div>
+            <div class="form-group">
+              <label>Hour to Unblock (0-23)</label>
+              <input type="number" id="unblockHour" min="0" max="23" placeholder="14" />
+            </div>
+            <button class="amber" onclick="removeAdminBlock()">Unblock Hour</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN SUB: SETTINGS -->
+      <div id="adminSettingsBox" class="card hidden">
+        <h3>Turf Pricing, Advance % & Direct UPI QR Config</h3>
+        <form onsubmit="saveAdminSettings(event)" style="margin-top:14px;">
+          <div class="grid-2">
+            <div class="form-group"><label>Turf Name</label><input id="cfgTurfName" required /></div>
+            <div class="form-group"><label>Tagline</label><input id="cfgTagline" required /></div>
+            <div class="form-group"><label>Off-Peak Hourly Rate (₹)</label><input type="number" id="cfgBaseRate" required /></div>
+            <div class="form-group"><label>Peak Hourly Rate (₹)</label><input type="number" id="cfgPeakRate" required /></div>
+            <div class="form-group"><label>Peak Start Hour (0-23)</label><input type="number" id="cfgPeakStart" min="0" max="23" required /></div>
+            <div class="form-group"><label>Peak End Hour (0-23)</label><input type="number" id="cfgPeakEnd" min="0" max="23" required /></div>
+            <div class="form-group"><label>Online Advance % (e.g. 25)</label><input type="number" id="cfgAdvPct" min="5" max="100" required /></div>
+            <div class="form-group"><label>Player Invite Code</label><input id="cfgInvite" required /></div>
+            <div class="form-group"><label>Owner UPI ID (for QR)</label><input id="cfgUpiId" required /></div>
+            <div class="form-group"><label>Merchant Display Name</label><input id="cfgMerchant" required /></div>
+          </div>
+          <button type="submit" class="primary" style="margin-top:8px;">Save Turf Configuration</button>
+        </form>
+      </div>
+
+      <!-- ADMIN SUB: LEDGER -->
+      <div id="adminLedgerBox" class="card hidden">
+        <div class="toolbar">
+          <h3>Financial Transaction Ledger</h3>
+          <button class="primary" onclick="downloadCsvLedger()">Download CSV Report</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Payment ID</th>
+                <th>Booking</th>
+                <th>Player</th>
+                <th>Type</th>
+                <th>Method / UTR</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="adminLedgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let token = localStorage.getItem('turf_token') || '';
+    let currentUser = null;
+    let publicConfig = null;
+    let slotsData = [];
+    let selectedHours = [];
+    let activeHold = null;
+    let holdInterval = null;
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    document.getElementById('slotDateInput').value = todayStr;
+    document.getElementById('blockDate').value = todayStr;
+    document.getElementById('unblockDate').value = todayStr;
+
+    function showAlert(msg, type = 'error') {
+      const el = document.getElementById('globalAlert');
+      if (!msg) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="${type === 'success' ? 'success-banner' : 'error-banner'}">${msg}</div>`;
+      setTimeout(() => { if (el.innerHTML.includes(msg)) el.innerHTML = ''; }, 5000);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(url, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('registerForm').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('tabLoginBtn').classList.toggle('active-tab', tab === 'login');
+      document.getElementById('tabRegBtn').classList.toggle('active-tab', tab === 'register');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      try {
+        const res = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('loginEmail').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        token = res.token;
+        localStorage.setItem('turf_token', token);
+        currentUser = res.user;
+        showAlert('');
+        renderApp();
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      try {
+        const res = await api('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('regName').value,
+            phone: document.getElementById('regPhone').value,
+            email: document.getElementById('regEmail').value,
+            password: document.getElementById('regPassword').value,
+            inviteCode: document.getElementById('regInvite').value
+          })
+        });
+        token = res.token;
+        localStorage.setItem('turf_token', token);
+        currentUser = res.user;
+        showAlert('Account created! Welcome to ' + (publicConfig?.turfName || 'Arena 24x7'), 'success');
+        renderApp();
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    function logout() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem('turf_token');
+      renderApp();
+    }
+
+    function switchMainView(view) {
+      ['bookingView', 'myBookingsView', 'adminView'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== view);
+      });
+      document.querySelectorAll('#navActions button[data-view]').forEach(b => {
+        b.classList.toggle('active-tab', b.dataset.view === view);
+      });
+      if (view === 'bookingView') loadSlots();
+      if (view === 'myBookingsView') loadMyBookings();
+      if (view === 'adminView') loadAdminDashboard();
+    }
+
+    async function renderApp() {
+      publicConfig = await api('/api/config');
+      document.getElementById('hdrTurfName').textContent = publicConfig.turfName;
+      document.getElementById('hdrTagline').textContent = publicConfig.tagline;
+
+      const nav = document.getElementById('navActions');
+      if (!currentUser) {
+        document.getElementById('authSection').classList.remove('hidden');
+        ['bookingView', 'myBookingsView', 'adminView'].forEach(v => document.getElementById(v).classList.add('hidden'));
+        nav.innerHTML = `<span style="font-size:12px; color:var(--muted);">Private Members & Owner Portal</span>`;
+        return;
+      }
+
+      document.getElementById('authSection').classList.add('hidden');
+      let navHtml = `<button data-view="bookingView" class="active-tab" onclick="switchMainView('bookingView')">Book Turf (24h)</button>`;
+      navHtml += `<button data-view="myBookingsView" onclick="switchMainView('myBookingsView')">My Bookings</button>`;
+      if (currentUser.role === 'ADMIN') {
+        navHtml += `<button data-view="adminView" onclick="switchMainView('adminView')">Owner Admin Panel</button>`;
+      }
+      navHtml += `<span style="font-size:12px; color:var(--muted); margin-left:6px;">${currentUser.name} (${currentUser.role})</span>`;
+      navHtml += `<button class="danger" onclick="logout()">Logout</button>`;
+      nav.innerHTML = navHtml;
+
+      if (currentUser.role === 'ADMIN') {
+        switchMainView('adminView');
+      } else {
+        switchMainView('bookingView');
+      }
+    }
+
+    async function loadSlots() {
+      const date = document.getElementById('slotDateInput').value || todayStr;
+      try {
+        const res = await api('/api/slots?date=' + date);
+        publicConfig = res.config;
+        slotsData = res.slots;
+        selectedHours = selectedHours.filter(h => {
+          const s = slotsData.find(x => x.hour === h);
+          return s && (s.status === 'AVAILABLE' || s.status === 'HELD_BY_ME');
+        });
+        renderSlotsGrid();
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    function renderSlotsGrid() {
+      const grid = document.getElementById('slotsGrid');
+      grid.innerHTML = slotsData.map(s => {
+        const isSel = selectedHours.includes(s.hour);
+        let cls = 'slot-card';
+        if (isSel) cls += ' selected';
+        else if (s.status === 'BOOKED' || s.status === 'LOCKED') cls += ' booked';
+        else if (s.status === 'PENDING_VERIFICATION') cls += ' pending';
+        else if (s.status === 'BLOCKED') cls += ' blocked';
+
+        return `
+          <div class="${cls}" onclick="toggleSlot(${s.hour})">
+            <div class="slot-time">${s.timeLabel}</div>
+            <div class="slot-rate">₹${s.rate} / hr</div>
+            <div class="slot-meta">
+              <span class="tag ${s.isPeak ? 'tag-peak' : 'tag-off'}">${s.isPeak ? 'Peak' : 'Standard'}</span>
+              <span>${isSel ? 'Selected' : s.label}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateCheckoutBar();
+    }
+
+    function toggleSlot(hour) {
+      const s = slotsData.find(x => x.hour === hour);
+      if (!s || !['AVAILABLE', 'HELD_BY_ME'].includes(s.status)) return;
+      if (selectedHours.includes(hour)) {
+        selectedHours = selectedHours.filter(h => h !== hour);
+      } else {
+        selectedHours.push(hour);
+        selectedHours.sort((a, b) => a - b);
+      }
+      renderSlotsGrid();
+    }
+
+    function updateCheckoutBar() {
+      const bar = document.getElementById('checkoutBar');
+      if (selectedHours.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const total = selectedHours.reduce((sum, h) => sum + (slotsData.find(x => x.hour === h)?.rate || 0), 0);
+      const pct = Number(publicConfig.advancePercent || 25);
+      const adv = Math.round((total * pct) / 100);
+      const bal = total - adv;
+
+      document.getElementById('selHoursText').textContent = selectedHours.map(h => `${String(h).padStart(2, '0')}:00`).join(', ');
+      document.getElementById('selTotalText').textContent = '₹' + total;
+      document.getElementById('selAdvPct').textContent = pct;
+      document.getElementById('selAdvText').textContent = '₹' + adv;
+      document.getElementById('selBalText').textContent = '₹' + bal;
+    }
+
+    // Deterministic visual QR matrix generator from UPI URI
+    function drawQrMatrix(canvas, text) {
+      const ctx = canvas.getContext('2d');
+      const size = 29;
+      const scale = Math.floor(canvas.width / size);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000';
+
+      function finder(ox, oy) {
+        for (let y = 0; y < 7; y++) {
+          for (let x = 0; x < 7; x++) {
+            const on = x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4);
+            if (on) ctx.fillRect((ox + x) * scale, (oy + y) * scale, scale, scale);
+          }
+        }
+      }
+      finder(1, 1);
+      finder(size - 8, 1);
+      finder(1, size - 8);
+
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+          const inFinder = (x < 9 && y < 9) || (x > size - 10 && y < 9) || (x < 9 && y > size - 10);
+          if (inFinder) continue;
+          const v = Math.abs(Math.sin(hash * 0.0001 + x * 13.37 + y * 7.91));
+          if (v > 0.48) ctx.fillRect(x * scale, y * scale, scale, scale);
+        }
+      }
+    }
+
+    async function lockSelectedSlots() {
+      const date = document.getElementById('slotDateInput').value || todayStr;
+      try {
+        const res = await api('/api/bookings/lock', {
+          method: 'POST',
+          body: JSON.stringify({ date, hours: selectedHours })
+        });
+        activeHold = res.hold;
+        document.getElementById('upiCheckoutBox').classList.remove('hidden');
+        document.getElementById('upiIdDisplay').textContent = res.upiId;
+        document.getElementById('upiAmtDisplay').textContent = '₹' + res.hold.advanceAmount;
+        drawQrMatrix(document.getElementById('upiQrCanvas'), res.upiUri);
+
+        if (holdInterval) clearInterval(holdInterval);
+        holdInterval = setInterval(() => {
+          const rem = Math.max(0, Math.floor((activeHold.expiresAt - Date.now()) / 1000));
+          const m = Math.floor(rem / 60);
+          const s = String(rem % 60).padStart(2, '0');
+          document.getElementById('holdTimerBadge').textContent = `${m}:${s} Slot Lock Active`;
+          if (rem === 0) {
+            clearInterval(holdInterval);
+            cancelHoldUi();
+            showAlert('5-minute slot lock expired. Please select slots again.');
+          }
+        }, 1000);
+        loadSlots();
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    function copyUpiId() {
+      const txt = document.getElementById('upiIdDisplay').textContent;
+      navigator.clipboard?.writeText(txt);
+      showAlert('Copied UPI ID: ' + txt, 'success');
+    }
+
+    function cancelHoldUi() {
+      activeHold = null;
+      if (holdInterval) clearInterval(holdInterval);
+      document.getElementById('upiCheckoutBox').classList.add('hidden');
+    }
+
+    async function confirmUpiBooking() {
+      if (!activeHold) return;
+      const utrNumber = document.getElementById('utrInput').value.trim();
+      try {
+        const res = await api('/api/bookings/confirm', {
+          method: 'POST',
+          body: JSON.stringify({ holdId: activeHold.id, utrNumber })
+        });
+        cancelHoldUi();
+        selectedHours = [];
+        document.getElementById('utrInput').value = '';
+        showAlert(`Booking ${res.booking.bookingCode} submitted! Show this code at the turf counter.`, 'success');
+        switchMainView('myBookingsView');
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    async function loadMyBookings() {
+      try {
+        const list = await api('/api/bookings/my');
+        const body = document.getElementById('myBookingsBody');
+        if (list.length === 0) {
+          body.innerHTML = `<tr><td colspan="9" style="color:var(--muted);">No bookings yet. Go to Book Turf (24h) to reserve a slot.</td></tr>`;
+          return;
+        }
+        body.innerHTML = list.map(b => `
+          <tr>
+            <td><strong>${b.bookingCode}</strong></td>
+            <td>${b.date}</td>
+            <td>${b.hours.map(h => `${String(h).padStart(2, '0')}:00`).join(', ')}</td>
+            <td>₹${b.totalAmount}</td>
+            <td style="color:var(--primary);">₹${b.advanceAmount}</td>
+            <td>₹${b.balanceDue}</td>
+            <td>${b.utrNumber}</td>
+            <td><span class="status-pill st-${b.status}">${b.status}</span></td>
+            <td>
+              ${['PENDING_UPI', 'RESERVED_ADVANCE'].includes(b.status)
+                ? `<button class="danger" onclick="cancelMyBooking('${b.id}')">Cancel</button>`
+                : '-'}
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    async function cancelMyBooking(id) {
+      if (!confirm('Cancel this turf reservation?')) return;
+      try {
+        await api(`/api/bookings/${id}/cancel`, { method: 'POST' });
+        showAlert('Reservation cancelled.', 'success');
+        loadMyBookings();
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    // ================= ADMIN FUNCTIONS =================
+    function switchAdminSub(sub) {
+      const map = {
+        bookings: ['adminBookingsBox', 'admSubBookings'],
+        blocks: ['adminBlocksBox', 'admSubBlocks'],
+        settings: ['adminSettingsBox', 'admSubSettings'],
+        ledger: ['adminLedgerBox', 'admSubLedger']
+      };
+      Object.entries(map).forEach(([k, [boxId, btnId]]) => {
+        document.getElementById(boxId).classList.toggle('hidden', k !== sub);
+        document.getElementById(btnId).classList.toggle('active-tab', k === sub);
+      });
+      if (sub === 'bookings') loadAdminBookings();
+      if (sub === 'settings') loadAdminSettings();
+      if (sub === 'ledger') loadAdminLedger();
+    }
+
+    async function loadAdminDashboard() {
+      await loadAdminLedger();
+      await loadAdminBookings();
+    }
+
+    async function loadAdminBookings() {
+      const d = document.getElementById('adminFilterDate').value;
+      const url = d ? `/api/admin/bookings?date=${d}` : '/api/admin/bookings';
+      try {
+        const list = await api(url);
+        const body = document.getElementById('adminBookingsBody');
+        if (list.length === 0) {
+          body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No bookings found.</td></tr>`;
+          return;
+        }
+        body.innerHTML = list.map(b => `
+          <tr>
+            <td><strong>${b.bookingCode}</strong></td>
+            <td>${b.playerName}<br/><span style="font-size:11px; color:var(--muted);">${b.playerPhone}</span></td>
+            <td>${b.date}<br/><span style="font-size:12px; color:var(--primary);">${b.hours.map(h => `${String(h).padStart(2, '0')}:00`).join(', ')}</span></td>
+            <td>₹${b.advanceAmount}<br/><span style="font-size:11px; color:var(--muted);">UTR: ${b.utrNumber}</span></td>
+            <td><strong>₹${b.balanceDue}</strong></td>
+            <td><span class="status-pill st-${b.status}">${b.status}</span></td>
+            <td>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                ${b.status === 'PENDING_UPI' ? `<button class="amber" onclick="adminVerifyUpi('${b.id}')">Verify UPI</button>` : ''}
+                ${['PENDING_UPI', 'RESERVED_ADVANCE'].includes(b.status) ? `
+                  <button class="primary" onclick="adminCheckIn('${b.id}', 'CASH')">Check-In (Cash)</button>
+                  <button class="primary" onclick="adminCheckIn('${b.id}', 'UPI')">Check-In (UPI)</button>
+                  <button class="danger" onclick="adminNoShow('${b.id}')">No-Show</button>
+                ` : 'Settled'}
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        showAlert(err.message);
+      }
+    }
+
+    async function adminVerifyUpi(id) {
+      try {
+        await api(`/api/admin/bookings/${id}/verify-upi`, { method: 'POST' });
+        showAlert('UPI Advance verified and slot confirmed!', 'success');
+        loadAdminDashboard();
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function adminCheckIn(id, method) {
+      try {
+        await api(`/api/admin/checkin/${id}`, {
+          method: 'POST',
+          body: JSON.stringify({ paymentMethod: method })
+        });
+        showAlert(`Player checked in & balance collected via ${method}!`, 'success');
+        loadAdminDashboard();
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function adminNoShow(id) {
+      try {
+        await api(`/api/admin/bookings/${id}/no-show`, { method: 'POST' });
+        showAlert('Marked as No-Show.', 'success');
+        loadAdminDashboard();
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function createAdminBlock() {
+      const date = document.getElementById('blockDate').value;
+      const hours = document.getElementById('blockHours').value.split(',').map(x => Number(x.trim())).filter(x => !isNaN(x));
+      const reason = document.getElementById('blockReason').value;
+      try {
+        await api('/api/admin/blocks', {
+          method: 'POST',
+          body: JSON.stringify({ date, hours, reason })
+        });
+        showAlert('Slots blocked successfully.', 'success');
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function removeAdminBlock() {
+      const date = document.getElementById('unblockDate').value;
+      const hour = document.getElementById('unblockHour').value;
+      try {
+        await api(`/api/admin/blocks?date=${date}&hour=${hour}`, { method: 'DELETE' });
+        showAlert('Slot unblocked.', 'success');
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function loadAdminSettings() {
+      const cfg = await api('/api/admin/config');
+      document.getElementById('cfgTurfName').value = cfg.turfName;
+      document.getElementById('cfgTagline').value = cfg.tagline;
+      document.getElementById('cfgBaseRate').value = cfg.baseHourlyRate;
+      document.getElementById('cfgPeakRate').value = cfg.peakHourlyRate;
+      document.getElementById('cfgPeakStart').value = cfg.peakStartHour;
+      document.getElementById('cfgPeakEnd').value = cfg.peakEndHour;
+      document.getElementById('cfgAdvPct').value = cfg.advancePercent;
+      document.getElementById('cfgInvite').value = cfg.inviteCode;
+      document.getElementById('cfgUpiId').value = cfg.upiId;
+      document.getElementById('cfgMerchant').value = cfg.merchantName;
+    }
+
+    async function saveAdminSettings(e) {
+      e.preventDefault();
+      try {
+        await api('/api/admin/config', {
+          method: 'PUT',
+          body: JSON.stringify({
+            turfName: document.getElementById('cfgTurfName').value,
+            tagline: document.getElementById('cfgTagline').value,
+            baseHourlyRate: Number(document.getElementById('cfgBaseRate').value),
+            peakHourlyRate: Number(document.getElementById('cfgPeakRate').value),
+            peakStartHour: Number(document.getElementById('cfgPeakStart').value),
+            peakEndHour: Number(document.getElementById('cfgPeakEnd').value),
+            advancePercent: Number(document.getElementById('cfgAdvPct').value),
+            inviteCode: document.getElementById('cfgInvite').value,
+            upiId: document.getElementById('cfgUpiId').value,
+            merchantName: document.getElementById('cfgMerchant').value
+          })
+        });
+        showAlert('Turf pricing & UPI QR settings updated!', 'success');
+        renderApp();
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function loadAdminLedger() {
+      try {
+        const res = await api('/api/admin/ledger');
+        document.getElementById('kpiOnline').textContent = '₹' + res.onlineAdvanceCollected;
+        document.getElementById('kpiCash').textContent = '₹' + res.onGroundCashCollected;
+        document.getElementById('kpiGroundUpi').textContent = '₹' + res.onGroundUpiCollected;
+        document.getElementById('kpiPending').textContent = '₹' + res.pendingDues;
+        document.getElementById('kpiNet').textContent = '₹' + res.netTotalRevenue;
+
+        const body = document.getElementById('adminLedgerBody');
+        if (res.transactions.length === 0) {
+          body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No payment records yet.</td></tr>`;
+          return;
+        }
+        body.innerHTML = res.transactions.map(p => `
+          <tr>
+            <td><strong>${p.id}</strong></td>
+            <td>${p.bookingCode} (${p.bookingDate})</td>
+            <td>${p.playerName}</td>
+            <td>${p.paymentType}</td>
+            <td>${p.paymentMethod}</td>
+            <td><strong>₹${p.amount}</strong></td>
+            <td><span class="status-pill st-${p.status === 'CAPTURED' ? 'COMPLETED' : 'PENDING_UPI'}">${p.status}</span></td>
+          </tr>
+        `).join('');
+      } catch (err) { showAlert(err.message); }
+    }
+
+    async function downloadCsvLedger() {
+      const res = await fetch('/api/admin/ledger/export', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `turf-ledger-${todayStr}.csv`;
+      a.click();
+    }
+
+    (async function init() {
+      if (token) {
+        try {
+          const me = await api('/api/auth/me');
+          currentUser = me.user;
+        } catch (e) {
+          token = '';
+          localStorage.removeItem('turf_token');
+        }
+      }
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
